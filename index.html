@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bir Yeni Mesaj</title>
+    <style>
+        /* Genel Ayarlar ve Ekranı Ortalama */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Sayfayı tam dikey ortalar */
+            align-items: center; /* Sayfayı tam yatay ortalar */
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Üst Yazı */
+        .header {
+            text-align: center;
+            color: black;
+            margin-bottom: 30px;
+            transition: opacity 0.4s ease;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin: 0 0 5px 0;
+        }
+        
+        .header span {
+            font-size: 16px;
+            font-weight: normal;
+        }
+
+        /* Zarf Konteyneri */
+        .envelope-wrapper {
+            position: relative;
+            width: 340px;
+            height: 230px;
+        }
+
+        /* Zarfın Arka Yüzü (Sarı Çizgili) */
+        .back {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: repeating-linear-gradient(45deg, #FFD700, #FFD700 20px, #ffffff 20px, #ffffff 40px);
+            border: 2px solid black;
+            border-radius: 5px;
+            z-index: 1;
+            box-sizing: border-box;
+        }
+
+        /* --- GİZLİ MEKTUP --- */
+        .letter {
+            position: absolute;
+            bottom: 5px; /* Zarfın dibinde saklanıyor */
+            left: 5%;
+            width: 90%;
+            height: 200px; /* Zarfın boyundan küçük, tamamen içeride saklı */
+            background-color: white;
+            border: 2px solid black;
+            border-radius: 5px;
+            z-index: 2; /* Kapakların arkasında */
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden; /* Dışarı hiçbir şey taşamaz */
+            
+            /* Animasyon: Önce kapak açılır, sonra mektup büyüyerek yukarı çıkar */
+            transition: height 0.6s ease 0.4s, transform 0.6s ease 0.4s, z-index 0s 0.4s;
+        }
+
+        /* Mektubun İçindeki Yazılar (Başlangıçta Tamamen Görünmez) */
+        .inner-content {
+            opacity: 0; /* Yazılar başlangıçta sıfır görünürlükte */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding: 10px 15px;
+            box-sizing: border-box;
+            /* Animasyon: Kağıt yerine oturduktan sonra (0.8s) yazılar belirir */
+            transition: opacity 0.4s ease 0.8s;
+        }
+
+        .text-content {
+            font-size: 14px;
+            font-weight: bold;
+            color: black;
+            text-align: center;
+            line-height: 1.5;
+            margin: 0 0 20px 0;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            background-color: black;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        #error-msg {
+            color: black;
+            font-size: 13px;
+            font-weight: bold;
+            margin-top: 15px;
+            display: none;
+        }
+
+        /* Zarfın Ön Katlamaları (Mektubu Gizleyen Kısım) */
+        .front-folds {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 3;
+            pointer-events: none; 
+        }
+
+        .left-fold {
+            position: absolute; top: 0; left: 0; width: 170px; height: 100%;
+            clip-path: polygon(0 0, 100% 50%, 0 100%);
+            background: repeating-linear-gradient(-45deg, #e6c200, #e6c200 20px, #f9f9f9 20px, #f9f9f9 40px);
+            filter: drop-shadow(2px 0px 3px rgba(0,0,0,0.3));
+        }
+        .right-fold {
+            position: absolute; top: 0; right: 0; width: 170px; height: 100%;
+            clip-path: polygon(100% 0, 100% 100%, 0 50%);
+            background: repeating-linear-gradient(-45deg, #e6c200, #e6c200 20px, #f9f9f9 20px, #f9f9f9 40px);
+            filter: drop-shadow(-2px 0px 3px rgba(0,0,0,0.3));
+        }
+        .bottom-fold {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 130px;
+            clip-path: polygon(0 100%, 50% 10%, 100% 100%);
+            background: repeating-linear-gradient(45deg, #FFD700, #FFD700 20px, #ffffff 20px, #ffffff 40px);
+            filter: drop-shadow(0px -3px 3px rgba(0,0,0,0.4));
+        }
+
+        /* Açılan Üst Kapak */
+        .top-flap {
+            position: absolute; top: 0; left: 0; width: 100%; height: 135px;
+            clip-path: polygon(0 0, 100% 0, 50% 90%);
+            background: repeating-linear-gradient(45deg, #FFD700, #FFD700 20px, #ffffff 20px, #ffffff 40px);
+            z-index: 4;
+            transform-origin: top;
+            transition: transform 0.5s ease-in-out, z-index 0s 0.3s;
+            filter: drop-shadow(0px 3px 4px rgba(0,0,0,0.4));
+        }
+
+        /* Muşspor Amblemi (Tıklanacak Mühür) */
+        .seal {
+            position: absolute;
+            top: 110px; 
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 75px; height: 75px;
+            background-color: white;
+            border-radius: 50%;
+            border: 3px solid black;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            z-index: 5;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .seal img {
+            width: 85%; height: 85%;
+            object-fit: contain; 
+        }
+
+        /* --- AÇILMA ANİMASYONU (.open SINIFI EKLENDİĞİNDE) --- */
+        
+        /* 1. Kapak geriye katlanır */
+        .envelope-wrapper.open .top-flap {
+            transform: rotateX(180deg);
+            z-index: 1; 
+        }
+        
+        /* 2. Amblem kaybolur */
+        .envelope-wrapper.open .seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.5);
+            pointer-events: none;
+        }
+        
+        /* 3. Mektup ekranın tam ortasına yerleşecek şekilde uzar (Yukarı fırlamaz!) */
+        .envelope-wrapper.open .letter {
+            height: 380px; /* Kağıt büyür */
+            transform: translateY(-40px); /* Sadece göz hizasına oturması için hafifçe yukarı kayar */
+            z-index: 10; /* Tıklanabilmesi için en öne gelir */
+        }
+
+        /* 4. Mektup yerine oturduktan sonra yazılar görünür olur */
+        .envelope-wrapper.open .inner-content {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header" id="header">
+        <h1>Bir yeni mesaj</h1>
+        <span>(Muş spor amblemine tıklarmısın )</span>
+    </div>
+
+    <div class="envelope-wrapper" id="envelope">
+        <div class="back"></div>
+
+        <div class="letter">
+            <div class="inner-content">
+                <p class="text-content">arkadaşlar benim amacım sadece ders çalışmak için toplanan bi grup kurmak değil aslında ben yeni arkadaşlıklar kurmak için bu grubu kurdum yani sadece ders çalışmak için buluşmayalım diyorum herkes müsaitse eğer bu hafta bir gün belirleyelim bi kafede oturur sohbet ederiz ben milkshake'imi içerim sizde kahve içersiniz ne dersiniz?</p>
+                <div class="buttons">
+                    <button class="btn" id="btn-yes">Evet</button>
+                    <button class="btn" id="btn-no">Hayır</button>
+                </div>
+                <p id="error-msg">böyle bi cevap bulunmadı</p>
+            </div>
+        </div>
+
+        <div class="front-folds">
+            <div class="left-fold"></div>
+            <div class="right-fold"></div>
+            <div class="bottom-fold"></div>
+        </div>
+
+        <div class="top-flap"></div>
+
+        <div class="seal" id="seal">
+            <img src="https://i.hizliresim.com/cm8xljx.jpeg" alt="Muşspor">
+        </div>
+    </div>
+
+    <script>
+        const envelope = document.getElementById('envelope');
+        const seal = document.getElementById('seal');
+        const header = document.getElementById('header');
+        const btnNo = document.getElementById('btn-no');
+        const errorMsg = document.getElementById('error-msg');
+        const btnYes = document.getElementById('btn-yes');
+
+        // Ambleme tıklandığında açılma işlemini başlatır
+        seal.addEventListener('click', () => {
+            envelope.classList.add('open');
+            header.style.opacity = '0'; // Üst yazıyı gizler
+        });
+
+        // Hayır butonuna basıldığında hata yazısını gösterir
+        btnNo.addEventListener('click', () => {
+            errorMsg.style.display = 'block';
+        });
+
+        // Evet butonuna basıldığında siyah ekran ve resmi getirir
+        btnYes.addEventListener('click', () => {
+            document.body.innerHTML = `
+                <div style="background-color: black; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; margin: 0; padding: 0;">
+                    <img src="https://i.hizliresim.com/njaobu0.jpg" style="max-width: 95%; max-height: 95%; border: 3px solid white; border-radius: 10px;">
+                </div>
+            `;
+        });
+    </script>
+
+</body>
+</html>
